@@ -9,3 +9,7 @@ Pakk ut hele ZIP-filen i en ny mappe. Koble PC-en og mobilene til samme lokalnet
 - **Test Pass the Bomb.cmd** starter en kort test med fem roboter.
 
 Du finner versjonsnotater og SHA-256 for hver utgave under [Releases](https://github.com/morgansjomark/Quizier-Downloads/releases).
+
+### Spill via quizier.app
+
+[Last ned Quizier-Online.cmd](https://github.com/morgansjomark/Quizier-Downloads/releases/download/windows-b9f6ab3/Quizier-Online.cmd) og legg filen ved siden av **Quizier.exe**. Dette er et tillegg for spillverter som allerede har en privat relénøkkel. Start filen for å åpne et rom med egen QR-kode for verten. Vanlig spill på samme Wi-Fi krever ingen nøkkel.
