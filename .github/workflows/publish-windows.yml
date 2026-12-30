@@ -1,0 +1,89 @@
+name: Publish Quizier for Windows
+run-name: Windows x64 · ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Build identifier
+        required: true
+        type: string
+      digest:
+        description: SHA-256 of the Actions artifact
+        required: true
+        type: string
+
+permissions:
+  contents: write
+concurrency:
+  group: publish-windows
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ inputs.version }}
+      DIGEST: ${{ inputs.digest }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Fetch the binary artifact and verify its digest
+        shell: bash
+        env:
+          PACKAGE_URL: ${{ secrets[format('WINDOWS_PACKAGE_{0}', inputs.version)] }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9a-f]{7}$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          test -n "$PACKAGE_URL"
+          curl --proto '=https' --fail --silent --show-error --retry 2 -o artifact.zip "$PACKAGE_URL"
+          echo "$DIGEST  artifact.zip" | sha256sum -c -
+
+      - name: Check the package and extract the standalone setup
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip=Quizier-Windows-x64.zip
+          unzip -q artifact.zip "$zip" "$zip.sha256"
+          expected="$(cut -c1-64 "$zip.sha256")"
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          echo "$expected  $zip" | sha256sum -c -
+          unzip -tq "$zip"
+          unzip -p "$zip" 'Quizier/Les meg.txt' | grep -F "Versjon $VERSION"
+          unzip -p "$zip" Quizier/Quizier-Oppsett.exe > Quizier-Oppsett.exe
+          test -s Quizier-Oppsett.exe
+          sha256sum Quizier-Oppsett.exe > Quizier-Oppsett.exe.sha256
+          sha256sum "$zip" > "$zip.sha256"
+
+      - name: Publish only after GitHub confirms all four checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="windows-$VERSION"
+          assets=(Quizier-Windows-x64.zip Quizier-Windows-x64.zip.sha256 Quizier-Oppsett.exe Quizier-Oppsett.exe.sha256)
+          if gh release view "$tag" --json isDraft >existing.json 2>/dev/null; then
+            jq -e '.isDraft == true' existing.json
+          else
+            cat >notes.md <<'NOTES'
+          [Last ned Quizier for Windows x64](https://github.com/morgansjomark/Quizier-Downloads/releases/download/TAG/Quizier-Windows-x64.zip)
+
+          Pakk ut hele ZIP-filen i en ny mappe. Åpne **Quizier** og start **Quizier-Online.cmd** for å spille via [quizier.app](https://quizier.app/play). Veiviseren for relénøkkelen følger med. For spill på samme lokalnett kan du starte **Quizier.exe**.
+
+          [Oppsett på ny PC](https://github.com/morgansjomark/Quizier-Downloads#readme)
+          NOTES
+            sed -i "s|/TAG/|/$tag/|" notes.md
+            gh release create "$tag" --draft --title "Quizier for Windows x64 · $VERSION" --notes-file notes.md
+          fi
+          gh release upload "$tag" "${assets[@]}" --clobber
+          gh release view "$tag" --json assets >uploaded.json
+          jq -e '.assets | length == 4' uploaded.json
+          for file in "${assets[@]}"; do
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -e --arg name "$file" --arg hash "sha256:$hash" \
+              'any(.assets[]; .name == $name and .state == "uploaded" and .digest == $hash)' uploaded.json
+          done
+          gh release edit "$tag" --draft=false --latest
+          echo "https://github.com/$GH_REPO/releases/tag/$tag" >> "$GITHUB_STEP_SUMMARY"

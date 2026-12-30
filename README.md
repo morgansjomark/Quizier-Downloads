@@ -4,10 +4,10 @@
 
 PC-en kjører spillet og viser TV-bildet. Mobilene kobler seg til via [quizier.app](https://quizier.app/play). Både PC-en og mobilene trenger internett, men de kan være på forskjellige nettverk. Spillerne trenger ingen GitHub-konto.
 
-## 1. Last ned spillet og veiviseren
+## 1. Last ned og pakk ut spillet
 
 1. [Last ned spillet](https://github.com/morgansjomark/Quizier-Downloads/releases/latest/download/Quizier-Windows-x64.zip) hvis du ikke har det fra før. Velg **Pakk ut alle** i Filutforsker. Finn mappen med `Quizier.exe` og `Quizier-Online.cmd`.
-2. [Last ned Quizier-Oppsett.exe](https://github.com/morgansjomark/Quizier-Downloads/releases/download/windows-0dbfe9e/Quizier-Oppsett.exe) på PC-en. Veiviseren kan kjøres direkte fra Nedlastinger. Du trenger ikke å laste ned spillet på nytt.
+2. Veiviseren **Quizier-Oppsett.exe** ligger i spillmappen. Har du en eldre versjon uten veiviser, kan du [laste den ned separat](https://github.com/morgansjomark/Quizier-Downloads/releases/latest/download/Quizier-Oppsett.exe).
 
 ## 2. Sett opp relénøkkelen én gang
 
